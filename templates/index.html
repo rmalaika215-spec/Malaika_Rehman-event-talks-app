@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery Release Notes Explorer</title>
+    <meta name="description" content="Explore and search through the latest Google Cloud BigQuery release notes and updates in a modern, interactive dashboard.">
+    <!-- Local file fail-safe script -->
+    <script>
+        if (window.location.protocol === 'file:') {
+            document.addEventListener('DOMContentLoaded', () => {
+                const warningDiv = document.createElement('div');
+                warningDiv.style.position = 'fixed';
+                warningDiv.style.top = '0';
+                warningDiv.style.left = '0';
+                warningDiv.style.width = '100%';
+                warningDiv.style.backgroundColor = '#ea580c';
+                warningDiv.style.color = '#ffffff';
+                warningDiv.style.textAlign = 'center';
+                warningDiv.style.padding = '1rem';
+                warningDiv.style.zIndex = '9999';
+                warningDiv.style.fontWeight = 'bold';
+                warningDiv.style.fontSize = '1.1rem';
+                warningDiv.style.boxShadow = '0 4px 15px rgba(0,0,0,0.3)';
+                warningDiv.innerHTML = '⚠️ Running as file: You must run the server and open <a href="http://127.0.0.1:5000" style="color: white; text-decoration: underline;">http://127.0.0.1:5000</a> in your browser to view release notes.';
+                document.body.appendChild(warningDiv);
+            });
+        }
+    </script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Premium Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Stylesheets -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="glass-bg">
+        <div class="glow-orb orb-1"></div>
+        <div class="glow-orb orb-2"></div>
+        <div class="glow-orb orb-3"></div>
+    </div>
+
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo-area">
+                    <div class="logo-icon">
+                        <i class="fa-solid fa-cube logo-cube"></i>
+                        <span class="logo-pulse"></span>
+                    </div>
+                    <div class="logo-text">
+                        <h1>BigQuery</h1>
+                        <span>Release Explorer</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stats Module -->
+            <div class="sidebar-section">
+                <h3 class="section-title">Dashboard Overview</h3>
+                <div class="stats-grid">
+                    <div class="stat-card" id="stat-total-days">
+                        <div class="stat-icon"><i class="fa-regular fa-calendar"></i></div>
+                        <div class="stat-info">
+                            <span class="stat-value" id="val-total-days">-</span>
+                            <span class="stat-label">Update Days</span>
+                        </div>
+                    </div>
+                    <div class="stat-card" id="stat-total-updates">
+                        <div class="stat-icon"><i class="fa-solid fa-bullhorn"></i></div>
+                        <div class="stat-info">
+                            <span class="stat-value" id="val-total-updates">-</span>
+                            <span class="stat-label">Total Notes</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Categories Distribution -->
+            <div class="sidebar-section">
+                <h3 class="section-title">Release Types</h3>
+                <div class="category-breakdown" id="category-breakdown-list">
+                    <!-- Dynamic counters will be injected here -->
+                </div>
+            </div>
+
+            <!-- Meta / Info Footer -->
+            <div class="sidebar-footer">
+                <div class="source-info">
+                    <p><i class="fa-solid fa-rss text-primary"></i> Source: Official Google Cloud Atom Feed</p>
+                    <a href="https://docs.cloud.google.com/feeds/bigquery-release-notes.xml" target="_blank" class="feed-link">
+                        Open Raw XML <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                    </a>
+                </div>
+                <div class="credit">
+                    Designed with <i class="fa-solid fa-heart text-danger"></i> for BigQuery Developers
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Header Controls -->
+            <header class="top-nav">
+                <div class="search-bar-wrap">
+                    <div class="search-bar-container">
+                        <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                        <input type="text" id="search-input" placeholder="Search updates by keywords (e.g. 'Gemini', 'autonomous', 'SQL')..." autocomplete="off">
+                        <button id="search-clear-btn" class="clear-btn" style="display: none;">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                    <div class="search-suggestions">
+                        <span class="suggestion-label">Popular searches:</span>
+                        <button class="suggestion-tag" data-query="Gemini">Gemini</button>
+                        <button class="suggestion-tag" data-query="autonomous">autonomous</button>
+                        <button class="suggestion-tag" data-query="SQL">SQL queries</button>
+                        <button class="suggestion-tag" data-query="Studio">Studio</button>
+                    </div>
+                </div>
+
+                <div class="nav-controls">
+                    <div class="status-indicator">
+                        <span class="pulse-dot status-ok" id="status-dot"></span>
+                        <span id="data-status-text">Connected</span>
+                    </div>
+                    
+                    <button id="refresh-btn" class="btn btn-secondary" title="Fetch latest notes">
+                        <i class="fa-solid fa-arrows-rotate refresh-icon" id="refresh-icon"></i>
+                        <span>Refresh</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Filters Bar -->
+            <section class="filters-bar">
+                <div class="filter-group">
+                    <span class="filter-label">Filter by type:</span>
+                    <div class="filter-pills" id="filter-pills-container">
+                        <button class="filter-pill active" data-type="all" id="pill-all">
+                            <span class="pill-dot" style="background-color: var(--accent-primary);"></span>
+                            All Updates
+                        </button>
+                        <button class="filter-pill" data-type="Feature" id="pill-feature">
+                            <span class="pill-dot" style="background-color: var(--badge-feature-bg);"></span>
+                            Features
+                        </button>
+                        <button class="filter-pill" data-type="Announcement" id="pill-announcement">
+                            <span class="pill-dot" style="background-color: var(--badge-announcement-bg);"></span>
+                            Announcements
+                        </button>
+                        <button class="filter-pill" data-type="Issue" id="pill-issue">
+                            <span class="pill-dot" style="background-color: var(--badge-issue-bg);"></span>
+                            Issues
+                        </button>
+                        <button class="filter-pill" data-type="Deprecated" id="pill-deprecated">
+                            <span class="pill-dot" style="background-color: var(--badge-deprecated-bg);"></span>
+                            Deprecated
+                        </button>
+                        <button class="filter-pill" data-type="General" id="pill-general">
+                            <span class="pill-dot" style="background-color: var(--badge-general-bg);"></span>
+                            Other
+                        </button>
+                    </div>
+                </div>
+
+                <div class="sorting-controls">
+                    <button id="view-mode-btn" class="btn btn-icon" title="Toggle Grid/Timeline View">
+                        <i class="fa-solid fa-table-cells-large" id="view-mode-icon"></i>
+                        <span id="view-mode-text">Grid View</span>
+                    </button>
+                    <button id="sort-order-btn" class="btn btn-icon" title="Toggle chronological order">
+                        <i class="fa-solid fa-arrow-down-wide-short" id="sort-icon"></i>
+                        <span id="sort-text">Newest First</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- Feed Container -->
+            <div class="release-timeline-container">
+                <!-- Loader State -->
+                <div class="timeline-loader" id="timeline-loader">
+                    <div class="spinner"></div>
+                    <p>Loading BigQuery Release Notes...</p>
+                </div>
+
+                <!-- Empty State -->
+                <div class="empty-state" id="empty-state" style="display: none;">
+                    <div class="empty-icon"><i class="fa-regular fa-folder-open"></i></div>
+                    <h3>No release notes match your criteria</h3>
+                    <p>Try adjusting your search terms or selecting a different update type filter.</p>
+                    <button class="btn btn-primary" id="reset-filters-btn">Reset Filters</button>
+                </div>
+
+                <!-- Feed Content (Injected by JS) -->
+                <div class="timeline" id="release-notes-timeline" style="display: none;">
+                    <!-- Structured updates will go here -->
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Notification Toast -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <!-- Back to Top Button -->
+    <button id="back-to-top" class="back-to-top-btn" title="Back to top">
+        <i class="fa-solid fa-arrow-up"></i>
+    </button>
+
+    <!-- Scripts -->
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
